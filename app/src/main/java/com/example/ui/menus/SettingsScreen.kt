@@ -19,6 +19,8 @@ import com.example.model.ControlMode
 import com.example.model.ControlSettings
 import com.example.model.Difficulty
 import com.example.model.MatchSettings
+import com.example.model.PenaltySide
+import com.example.model.SetPieceStyle
 import com.example.ui.theme.*
 
 @Composable
@@ -65,6 +67,28 @@ fun SettingsScreen(
                             selected = matchSettings.difficulty == diff,
                             onClick = { onUpdateMatch(matchSettings.copy(difficulty = diff)) },
                             label = { Text(diff.label) }
+                        )
+                    }
+                }
+
+                Text("Alvo Padrão em Pênaltis: ${matchSettings.penaltySide.label}", color = Color.White)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(PenaltySide.entries) { side ->
+                        FilterChip(
+                            selected = matchSettings.penaltySide == side,
+                            onClick = { onUpdateMatch(matchSettings.copy(penaltySide = side)) },
+                            label = { Text(side.label) }
+                        )
+                    }
+                }
+
+                Text("Estilo de Bola Parada: ${matchSettings.setPieceStyle.label}", color = Color.White)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(SetPieceStyle.entries) { style ->
+                        FilterChip(
+                            selected = matchSettings.setPieceStyle == style,
+                            onClick = { onUpdateMatch(matchSettings.copy(setPieceStyle = style)) },
+                            label = { Text(style.label) }
                         )
                     }
                 }

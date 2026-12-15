@@ -1246,8 +1246,17 @@ class MatchSimulationController(
                 } else {
                     mate?.y ?: 0f
                 }
-                val kickType = if (phase == MatchPhase.CORNER_KICK) KickType.CROSS else KickType.PASS
-                physics.executeKick(taker, ball, kickType, aimX, aimY, 0.72f)
+                val kickType = when {
+                    phase == MatchPhase.CORNER_KICK -> KickType.CROSS
+                    matchSettings.setPieceStyle == SetPieceStyle.DIRECT -> KickType.THROUGH_BALL
+                    else -> KickType.PASS
+                }
+                val spPower = when (matchSettings.setPieceStyle) {
+                    SetPieceStyle.SHORT_PASS -> 0.52f
+                    SetPieceStyle.DIRECT -> 0.86f
+                    SetPieceStyle.SMART -> 0.72f
+                }
+                physics.executeKick(taker, ball, kickType, aimX, aimY, spPower)
                 emitSound(SoundCue.KICK)
                 recordPassAttempt(restartSide)
             }
@@ -1280,7 +1289,12 @@ class MatchSimulationController(
                     val aimY = if (humanShoot && abs(input.moveY) > 0.12f) {
                         (input.moveY * aimLimit).coerceIn(-aimLimit, aimLimit)
                     } else if (humanShoot) {
-                        0f
+                        when (matchSettings.penaltySide) {
+                            PenaltySide.LEFT -> -aimLimit * 0.72f
+                            PenaltySide.RIGHT -> aimLimit * 0.72f
+                            PenaltySide.CENTER -> 0f
+                            PenaltySide.AUTO -> 0f
+                        }
                     } else {
                         (if (random.nextBoolean()) 1f else -1f) * (aimLimit * (0.65f + random.nextFloat() * 0.28f))
                     }

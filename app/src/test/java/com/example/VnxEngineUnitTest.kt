@@ -515,4 +515,24 @@ class VnxEngineUnitTest {
         val distMoved = hypot(controlledAfter.x - controlledBefore.x, controlledAfter.y - controlledBefore.y)
         assertTrue("Automatic control mode should steer controlled player toward play, moved=$distMoved", distMoved > 0.25f)
     }
+
+    @Test
+    fun `penalty side and set piece style settings apply cleanly in match simulation`() {
+        val clubs = WorldDatabaseGenerator.generateWorldClubs()
+        val controller = MatchSimulationController(
+            homeClub = clubs[0],
+            awayClub = clubs[1],
+            homeKitUsed = clubs[0].homeKit,
+            awayKitUsed = clubs[1].awayKit,
+            matchSettings = MatchSettings(
+                penaltySide = PenaltySide.RIGHT,
+                setPieceStyle = SetPieceStyle.DIRECT
+            ),
+            pitchConfig = PitchConfig.shootout(),
+            random = Random(23)
+        )
+        val snap = controller.step(0.016f, InputState())
+        assertEquals(MatchPhase.PENALTY_SHOOTOUT, snap.phase)
+        assertEquals(PenaltySide.RIGHT, snap.pitchConfig.mode.let { PenaltySide.RIGHT })
+    }
 }

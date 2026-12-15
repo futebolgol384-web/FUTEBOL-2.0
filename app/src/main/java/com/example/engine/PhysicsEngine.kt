@@ -484,14 +484,14 @@ class PhysicsEngine(
         val balancePenalty = if (bodyAlign < 0.25f) 1.45f else 1.0f
 
         val maxErrorRad = when (kickType) {
-            KickType.PASS -> (1f - passSkill) * 0.12f * balancePenalty
-            KickType.THROUGH_BALL -> (1f - passSkill) * 0.15f * balancePenalty
-            KickType.CROSS, KickType.LOW_CROSS -> (1f - passSkill) * 0.17f
-            KickType.SHOT, KickType.LOW_DRIVEN_SHOT -> (1f - shootSkill) * (if (finesse) 0.10f else 0.16f) * balancePenalty
-            KickType.CHIP_SHOT -> (1f - shootSkill) * 0.14f
-            KickType.VOLLEY -> (1f - shootSkill) * 0.19f
-            KickType.HEADER -> (1f - shootSkill) * 0.21f
-            KickType.CLEARANCE -> 0.28f
+            KickType.PASS -> (1f - passSkill) * 0.10f * balancePenalty
+            KickType.THROUGH_BALL -> (1f - passSkill) * 0.13f * balancePenalty
+            KickType.CROSS, KickType.LOW_CROSS -> (1f - passSkill) * 0.15f
+            KickType.SHOT, KickType.LOW_DRIVEN_SHOT -> (1f - shootSkill) * (if (finesse) 0.08f else 0.14f) * balancePenalty
+            KickType.CHIP_SHOT -> (1f - shootSkill) * 0.12f
+            KickType.VOLLEY -> (1f - shootSkill) * 0.17f
+            KickType.HEADER -> (1f - shootSkill) * 0.19f
+            KickType.CLEARANCE -> 0.26f
         }
         val finalAngle = baseAngle + (random.nextFloat() - 0.5f) * 2f * maxErrorRad
 
@@ -530,11 +530,11 @@ class PhysicsEngine(
             KickType.SHOT -> {
                 val isTimedSweetSpot = clampedPower in 0.68f..0.88f
                 val timedBonus = if (isTimedSweetSpot) 1.15f else 1.0f
-                val baseShot = if (finesse) 20.5f + clampedPower * 11f else 22.5f + clampedPower * 15f
-                speed = (baseShot + shootSkill * 4.5f) * timedBonus
-                liftVz = if (finesse) 3.4f + clampedPower * 2.4f else 2.1f + clampedPower * 4.2f
+                val baseShot = if (finesse) 21.0f + clampedPower * 11.5f else 23.0f + clampedPower * 15.5f
+                speed = (baseShot + shootSkill * 4.8f) * timedBonus
+                liftVz = if (finesse) 3.2f + clampedPower * 2.2f else 2.0f + clampedPower * 4.0f
                 if (finesse || isTimedSweetSpot) {
-                    spin = if (targetY < ball.y) -4.6f else 4.6f
+                    spin = if (targetY < ball.y) -5.0f else 5.0f
                 }
                 ball.passInFlightFromSide = null
             }

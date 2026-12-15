@@ -257,10 +257,16 @@ class TacticalAiEngine(private val random: Random = Random.Default) {
         // 1. Shoot if inside range with viable angle
         val shootMaxDist = pitchConfig.halfLength * 0.47f
         val inShootingRange = distToGoal < shootMaxDist && abs(carrier.y) < pitchConfig.halfWidth * 0.48f
-        if (inShootingRange && (distToGoal < shootMaxDist * 0.68f || random.nextFloat() < 0.22f * difficulty.reactionScale)) {
-            val aimY = if (carrier.y > 0f) -(pitchConfig.halfGoalWidth * 0.66f) else (pitchConfig.halfGoalWidth * 0.66f)
-            val power = (0.62f + (distToGoal / 28f) * 0.36f).coerceIn(0.6f, 0.98f)
-            val finesse = distToGoal in 12f..23f && carrier.profile.attributes.shooting >= 74
+        if (inShootingRange && (distToGoal < shootMaxDist * 0.70f || random.nextFloat() < 0.25f * difficulty.reactionScale)) {
+            val oppGk = opponents.firstOrNull { it.role == PositionRole.GK }
+            val aimY = if (oppGk != null) {
+                val targetSide = if (oppGk.y >= 0f) -1f else 1f
+                (targetSide * pitchConfig.halfGoalWidth * 0.72f).coerceIn(-pitchConfig.halfGoalWidth + 0.3f, pitchConfig.halfGoalWidth - 0.3f)
+            } else {
+                if (carrier.y > 0f) -(pitchConfig.halfGoalWidth * 0.68f) else (pitchConfig.halfGoalWidth * 0.68f)
+            }
+            val power = (0.64f + (distToGoal / 28f) * 0.34f).coerceIn(0.62f, 0.98f)
+            val finesse = distToGoal in 11f..24f && carrier.profile.attributes.shooting >= 72
             return AiDecision(
                 moveX = 0f,
                 moveY = 0f,
