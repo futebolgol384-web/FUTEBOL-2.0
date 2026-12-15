@@ -343,8 +343,6 @@ data class ControlSettings(
     val controlMode: ControlMode = ControlMode.MANUAL
 )
 
-@JsonClass(generateAdapter = true)
-
 enum class PenaltySide(val label: String) {
     AUTO("Automático"),
     LEFT("Esquerda"),
