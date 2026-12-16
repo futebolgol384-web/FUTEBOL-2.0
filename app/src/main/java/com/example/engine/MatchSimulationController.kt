@@ -85,6 +85,8 @@ class MatchSimulationController(
     private var bounceSoundCooldown = 0f
 
     private var accumulator = 0f
+    private var shownBanner: String? = null
+    private var bannerAge = 0f
 
     init {
         initSquads()
@@ -542,6 +544,13 @@ class MatchSimulationController(
             MatchPhase.LIVE -> Unit
         }
 
+        if (phaseBanner != shownBanner) {
+            shownBanner = phaseBanner
+            bannerAge = 0f
+        }
+        bannerAge += dt
+        if (bannerAge > 1.5f) phaseBanner = null
+
         val isTraining = pitchConfig.mode == MatchMode.TRAINING
         if (!isTraining) {
             // Update match clock
@@ -589,7 +598,9 @@ class MatchSimulationController(
         if (playerCareerLockId == null) {
             val currentCtrl = players.find { it.id == controlledPlayerId }
             val owner = ball.ownerId?.let { id -> players.find { it.id == id } }
-            if (owner != null && owner.side == humanSide) {
+            if (currentCtrl?.role == PositionRole.GK) {
+                switchToBestHumanPlayer(preferSecond = false)
+            } else if (owner != null && owner.side == humanSide && owner.role != PositionRole.GK) {
                 controlledPlayerId = owner.id
             } else if (input.switchRequested || currentCtrl == null || currentCtrl.isSentOff) {
                 switchToBestHumanPlayer(preferSecond = input.switchRequested)
@@ -890,6 +901,11 @@ class MatchSimulationController(
         val reach = if (slide) 1.95f else 1.45f
         val distBall = hypot(ball.x - tackler.x, ball.y - tackler.y)
         val oppCarrier = ball.ownerId?.let { id -> players.find { it.id == id && it.side != tackler.side } }
+
+        if (oppCarrier?.role == PositionRole.GK &&
+            abs(ball.x) > pitchConfig.halfLength - pitchConfig.penaltyAreaLength &&
+            abs(ball.y) < pitchConfig.halfPenaltyAreaWidth
+        ) return
 
         val defSkill = (tackler.profile.attributes.defending - 40) / 59f
         if (distBall < reach) {

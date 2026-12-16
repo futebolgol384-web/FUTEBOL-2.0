@@ -333,9 +333,11 @@ class PhysicsEngine(
         // Check nearby players who can claim or intercept the ball
         var bestClaimant: SimPlayer? = null
         var bestScore = Float.NEGATIVE_INFINITY
+        val keeperHolding = players.firstOrNull { it.id == ball.ownerId && it.role == PositionRole.GK && isInsideOwnBox(it) }
 
         for (p in players) {
             if (p.isSentOff || p.stunTimer > 0f || p.touchCooldown > 0f) continue
+            if (keeperHolding != null && p.id != keeperHolding.id) continue
             val dx = ball.x - p.x
             val dy = ball.y - p.y
             val dist = hypot(dx, dy)
@@ -404,8 +406,8 @@ class PhysicsEngine(
                 ball.ownerId = bestClaimant.id
                 ball.lastTouchPlayerId = bestClaimant.id
                 ball.lastTouchSide = bestClaimant.side
-                ball.passInFlightFromSide = null
                 onTouch(bestClaimant)
+                ball.passInFlightFromSide = null
             }
 
             // Apply realistic dribble touch (ball stays ahead of feet, NOT glued!)
