@@ -343,19 +343,7 @@ data class ControlSettings(
     val controlMode: ControlMode = ControlMode.MANUAL
 )
 
-enum class PenaltySide(val label: String) {
-    AUTO("Automático"),
-    LEFT("Esquerda"),
-    CENTER("Centro"),
-    RIGHT("Direita")
-}
-
-enum class SetPieceStyle(val label: String) {
-    SMART("Inteligente"),
-    SHORT_PASS("Passe Curto"),
-    DIRECT("Direto / Longo")
-}
-
+@JsonClass(generateAdapter = true)
 data class MatchSettings(
     val halfDurationSeconds: Int = 120,
     val difficulty: Difficulty = Difficulty.PRO,
@@ -364,7 +352,5 @@ data class MatchSettings(
     val autoSwitchOnAirBalls: Boolean = true,
     val soundEnabled: Boolean = true,
     val musicEnabled: Boolean = true,
-    val sfxVolume: Float = 0.85f,
-    val penaltySide: PenaltySide = PenaltySide.AUTO,
-    val setPieceStyle: SetPieceStyle = SetPieceStyle.SMART
+    val sfxVolume: Float = 0.85f
 )

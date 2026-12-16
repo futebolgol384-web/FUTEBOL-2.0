@@ -19,7 +19,8 @@ class PhysicsEngine(
         desiredDirY: Float,
         wantsSprint: Boolean,
         dt: Float,
-        unlimitedStamina: Boolean = false
+        unlimitedStamina: Boolean = true, // estamina infinita no jogo inteiro
+        speedScale: Float = 1f
     ) {
         if (player.isSentOff) {
             player.vx = 0f
@@ -59,36 +60,23 @@ class PhysicsEngine(
 
         val paceNorm = (player.profile.attributes.pace - 40) / 59f
         val accelNorm = (player.profile.attributes.acceleration - 40) / 59f
-        val staminaNorm = (player.profile.attributes.stamina - 40) / 59f
 
-        // Arcade-first movement: normal joystick movement already uses a running pace.
-        // Sprint remains available internally for AI bursts, but is not required by the human.
-        val baseWalkSpeed = 7.0f + paceNorm * 1.55f
-        val maxSprintSpeed = 9.0f + paceNorm * 2.0f
-        val canSprint = wantsSprint && (unlimitedStamina || player.stamina > 6f) && inputStrength > 0.25f
+        val baseWalkSpeed = (5.5f + paceNorm * 1.6f) * speedScale
+        val maxSprintSpeed = (8.8f + paceNorm * 2.4f) * speedScale
+        val canSprint = wantsSprint && inputStrength > 0.25f
 
-        val staminaFactor = 0.88f + 0.12f * (player.stamina / 100f)
         val dribblePenalty = if (player.animState == AnimationState.KICK) 0.85f else 1.0f
         val skillBoost = if (player.skillBurstTimer > 0f) 1.18f else 1.0f
-        val targetMaxSpeed = (if (canSprint) maxSprintSpeed else baseWalkSpeed) * staminaFactor * dribblePenalty * skillBoost * inputStrength
+        val targetMaxSpeed = (if (canSprint) maxSprintSpeed else baseWalkSpeed) * dribblePenalty * skillBoost * inputStrength
 
-        // Stamina update
-        if (unlimitedStamina) {
-            player.stamina = 100f
-        } else if (canSprint) {
-            val drainRate = 11.5f - staminaNorm * 4.5f
-            player.stamina = (player.stamina - drainRate * dt).coerceAtLeast(0f)
-        } else {
-            val regenRate = if (inputStrength < 0.1f) 9.5f else 4.2f
-            player.stamina = (player.stamina + regenRate * dt).coerceAtMost(100f)
-        }
+        player.stamina = 100f
 
         val desiredVx = normX * targetMaxSpeed
         val desiredVy = normY * targetMaxSpeed
 
         // Smooth acceleration & realistic turning inertia
-        val accelRate = 21f + accelNorm * 15f
-        val decelRate = 14f
+        val accelRate = 18f + accelNorm * 13f
+        val decelRate = 11f
         val blend = if (inputStrength > 0.05f) (1f - exp(-accelRate * dt)) else (1f - exp(-decelRate * dt))
 
         player.vx += (desiredVx - player.vx) * blend
@@ -102,7 +90,7 @@ class PhysicsEngine(
         val speed = hypot(player.vx, player.vy)
         if (speed > 0.35f) {
             val targetAngle = atan2(player.vy, player.vx)
-            player.facingAngle = lerpAngle(player.facingAngle, targetAngle, (1f - exp(-19f * dt)))
+            player.facingAngle = lerpAngle(player.facingAngle, targetAngle, (1f - exp(-14f * dt)))
             player.runCyclePhase += speed * dt * 2.1f
         }
 
@@ -484,14 +472,14 @@ class PhysicsEngine(
         val balancePenalty = if (bodyAlign < 0.25f) 1.45f else 1.0f
 
         val maxErrorRad = when (kickType) {
-            KickType.PASS -> (1f - passSkill) * 0.10f * balancePenalty
-            KickType.THROUGH_BALL -> (1f - passSkill) * 0.13f * balancePenalty
-            KickType.CROSS, KickType.LOW_CROSS -> (1f - passSkill) * 0.15f
-            KickType.SHOT, KickType.LOW_DRIVEN_SHOT -> (1f - shootSkill) * (if (finesse) 0.08f else 0.14f) * balancePenalty
-            KickType.CHIP_SHOT -> (1f - shootSkill) * 0.12f
-            KickType.VOLLEY -> (1f - shootSkill) * 0.17f
-            KickType.HEADER -> (1f - shootSkill) * 0.19f
-            KickType.CLEARANCE -> 0.26f
+            KickType.PASS -> (1f - passSkill) * 0.12f * balancePenalty
+            KickType.THROUGH_BALL -> (1f - passSkill) * 0.15f * balancePenalty
+            KickType.CROSS, KickType.LOW_CROSS -> (1f - passSkill) * 0.17f
+            KickType.SHOT, KickType.LOW_DRIVEN_SHOT -> (1f - shootSkill) * (if (finesse) 0.10f else 0.16f) * balancePenalty
+            KickType.CHIP_SHOT -> (1f - shootSkill) * 0.14f
+            KickType.VOLLEY -> (1f - shootSkill) * 0.19f
+            KickType.HEADER -> (1f - shootSkill) * 0.21f
+            KickType.CLEARANCE -> 0.28f
         }
         val finalAngle = baseAngle + (random.nextFloat() - 0.5f) * 2f * maxErrorRad
 
@@ -501,13 +489,13 @@ class PhysicsEngine(
 
         when (kickType) {
             KickType.PASS -> {
-                speed = (10.5f + clampedPower * 13.5f + passSkill * 2.5f).coerceIn(9f, 25f)
+                speed = (12f + clampedPower * 14.5f + passSkill * 2.5f).coerceIn(10f, 28f)
                 liftVz = if (dist > 24f && clampedPower > 0.65f) 4.2f else 0.55f
                 ball.passInFlightFromSide = kicker.side
                 ball.passOriginX = kicker.x
             }
             KickType.THROUGH_BALL -> {
-                speed = (13.5f + clampedPower * 13.5f).coerceIn(12f, 26f)
+                speed = (15f + clampedPower * 14f).coerceIn(13f, 28f)
                 liftVz = if (clampedPower > 0.7f) 5.5f else 1.1f
                 spin = if (dy > 0f) -1.2f else 1.2f
                 ball.passInFlightFromSide = kicker.side
@@ -530,11 +518,11 @@ class PhysicsEngine(
             KickType.SHOT -> {
                 val isTimedSweetSpot = clampedPower in 0.68f..0.88f
                 val timedBonus = if (isTimedSweetSpot) 1.15f else 1.0f
-                val baseShot = if (finesse) 21.0f + clampedPower * 11.5f else 23.0f + clampedPower * 15.5f
-                speed = (baseShot + shootSkill * 4.8f) * timedBonus
-                liftVz = if (finesse) 3.2f + clampedPower * 2.2f else 2.0f + clampedPower * 4.0f
+                val baseShot = if (finesse) 20.5f + clampedPower * 11f else 22.5f + clampedPower * 15f
+                speed = (baseShot + shootSkill * 4.5f) * timedBonus
+                liftVz = if (finesse) 3.4f + clampedPower * 2.4f else 2.1f + clampedPower * 4.2f
                 if (finesse || isTimedSweetSpot) {
-                    spin = if (targetY < ball.y) -5.0f else 5.0f
+                    spin = if (targetY < ball.y) -4.6f else 4.6f
                 }
                 ball.passInFlightFromSide = null
             }
